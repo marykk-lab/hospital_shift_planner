@@ -1,5 +1,6 @@
 {
     "name": "VO1",
+    "first_day": "2027-01-04",
     "number_of_days": 2,
     "doctors": [
         {"name": "Adam"},

@@ -39,6 +39,30 @@ class SearchTest(unittest.TestCase):
         self.assertEqual(list(choose_groups(["A", "B", "C"], 2)), [["A", "B"], ["A", "C"], ["B", "C"]])
 
 
+class WeekTest(unittest.TestCase):
+    """VT2 uses all the rules that were added for it."""
+
+    def test_vt2_count_and_every_schedule(self):
+        """The rules are written here again, without src.rules, to prove the search right."""
+        count = 0
+        previous = None
+        for schedule in find_schedules(load_scenario("config/vt2.json"), []):
+            count += 1
+            names = [group[0] for group in schedule]
+            days, nights = names[0::2], names[1::2]
+            valid = (all(day != night for day, night in zip(days, nights))
+                     and all(night != day for night, day in zip(nights, days[1:]))
+                     and "Adam" not in names[0:2] + names[4:6]
+                     and "Barbora" not in names[10:14]
+                     and "Cyril" not in days
+                     and names.count("David") >= 2
+                     and names.count("Eva") <= 3)
+            if not valid or (previous is not None and names <= previous):
+                self.fail(f"Wrong or repeated schedule: {names}")
+            previous = names
+        self.assertEqual(count, 4066278)
+
+
 class ScenarioTest(unittest.TestCase):
     """Mistakes in a scenario must be refused."""
 
@@ -61,6 +85,12 @@ class ScenarioTest(unittest.TestCase):
             ("doctors_per_shift", {"day": 1}), ("doctors_per_shift", {"day": 1, "night": -1}),
             ("rules", None), ("rules", [{"type": "unknown"}]), ("rules", [{"type": []}]),
             ("rules", [{"type": "maximum_shifts_per_day"}]), ("unknown_key", 1),
+            ("first_day", "4. 1. 2027"), ("first_day", "2027-02-30"), ("first_day", 5),
+            ("number_of_days", 10000000),
+            ("rules", [{"type": "minimum_shifts", "doctor": "Nobody", "minimum": 1}]),
+            ("rules", [{"type": "minimum_shifts", "doctor": "Adam", "minimum": "two"}]),
+            ("rules", [{"type": "only_shift_type", "doctor": "Adam", "shift_type": "evening"}]),
+            ("rules", [{"type": "unavailable_weekdays", "doctor": "Adam", "weekdays": ["Mnday"]}]),
         ]
         for key, value in wrong_values:
             with self.subTest(key=key, value=value):

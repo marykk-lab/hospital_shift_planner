@@ -1,0 +1,22 @@
+{
+    "name": "VT2",
+    "first_day": "2027-01-04",
+    "number_of_days": 7,
+    "doctors": [
+        {"name": "Adam"},
+        {"name": "Barbora"},
+        {"name": "Cyril"},
+        {"name": "David"},
+        {"name": "Eva"}
+    ],
+    "doctors_per_shift": {"day": 1, "night": 1},
+    "rules": [
+        {"type": "maximum_shifts_per_day", "maximum": 1},
+        {"type": "no_day_after_night"},
+        {"type": "unavailable_weekdays", "doctor": "Adam", "weekdays": ["Monday", "Wednesday"]},
+        {"type": "unavailable_weekdays", "doctor": "Barbora", "weekdays": ["Saturday", "Sunday"]},
+        {"type": "only_shift_type", "doctor": "Cyril", "shift_type": "night"},
+        {"type": "minimum_shifts", "doctor": "David", "minimum": 2},
+        {"type": "maximum_shifts", "doctor": "Eva", "maximum": 3}
+    ]
+}

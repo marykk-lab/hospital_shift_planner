@@ -1,11 +1,12 @@
 """Loads a scenario from a JSON file and checks it. Author: Maksym Osetsymskyi"""
 import json
+from datetime import date, timedelta
 
-from src.rules import create_rule
+from src.checks import check_keys, check_whole_number
 from src.errors import ScenarioError
+from src.rules import SHIFT_TYPES, create_rule
 
-SHIFT_TYPES = ("day", "night")
-REQUIRED_KEYS = {"name", "number_of_days", "doctors", "doctors_per_shift", "rules"}
+REQUIRED_KEYS = {"name", "first_day", "number_of_days", "doctors", "doctors_per_shift", "rules"}
 
 
 class Scenario:
@@ -18,42 +19,37 @@ class Scenario:
         """
         check_keys(data, REQUIRED_KEYS, "The scenario")
         check_keys(data["doctors_per_shift"], set(SHIFT_TYPES), "doctors_per_shift")
-        check_whole_number(data["number_of_days"], 1, "number_of_days")
         for shift_type in SHIFT_TYPES:
             check_whole_number(data["doctors_per_shift"][shift_type], 0, shift_type)
+        if not isinstance(data["rules"], list):
+            raise ScenarioError("rules must be a list.")
 
         self.name = data["name"]
         self.doctors = read_doctor_names(data["doctors"])
         self.doctors_per_shift = data["doctors_per_shift"]
-        self.shifts = []
-        for day in range(1, data["number_of_days"] + 1):
+        self.shifts = create_shifts(data["first_day"], data["number_of_days"])
+        self.rules = [create_rule(rule, self.doctors) for rule in data["rules"]]
+
+
+def create_shifts(first_day, number_of_days):
+    """
+    List all shifts of the period in the order in which they happen.
+    :param first_day: text such as "2027-01-04"
+    :param number_of_days: length of the period
+    :return: list of (date, shift type)
+    """
+    check_whole_number(number_of_days, 1, "number_of_days")
+    try:
+        first_date = date.fromisoformat(first_day)
+        shifts = []
+        for day_number in range(number_of_days):
             for shift_type in SHIFT_TYPES:
-                self.shifts.append((day, shift_type))
-        if not isinstance(data["rules"], list):
-            raise ScenarioError("rules must be a list.")
-        self.rules = [create_rule(rule) for rule in data["rules"]]
-
-
-def check_keys(data, expected_keys, description):
-    """
-    Refuse data with missing or unknown keys, for example a typing mistake.
-    :param data: value that should be a dictionary
-    :param expected_keys: set of the only allowed keys
-    :param description: name of the checked part, used in the message
-    """
-    if not isinstance(data, dict) or set(data) != expected_keys:
-        raise ScenarioError(f"{description} must contain exactly: {', '.join(sorted(expected_keys))}.")
-
-
-def check_whole_number(value, minimum, description):
-    """
-    Refuse anything except a whole number that is large enough.
-    :param value: value to check
-    :param minimum: smallest allowed number
-    :param description: name of the checked part, used in the message
-    """
-    if type(value) is not int or value < minimum:
-        raise ScenarioError(f"{description} must be a whole number, at least {minimum}.")
+                shifts.append((first_date + timedelta(days=day_number), shift_type))
+    except (TypeError, ValueError):
+        raise ScenarioError("first_day must be a real date written like 2027-01-04.")
+    except OverflowError:
+        raise ScenarioError("number_of_days is too large.")
+    return shifts
 
 
 def read_doctor_names(doctors):
