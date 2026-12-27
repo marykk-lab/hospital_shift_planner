@@ -1,0 +1,12 @@
+{
+    "name": "VO1",
+    "number_of_days": 2,
+    "doctors": [
+        {"name": "Adam"},
+        {"name": "Barbora"}
+    ],
+    "doctors_per_shift": {"day": 1, "night": 1},
+    "rules": [
+        {"type": "maximum_shifts_per_day", "maximum": 1}
+    ]
+}
